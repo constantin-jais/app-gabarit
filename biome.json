@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "ui/**",
+      "scripts/**",
+      "tests/**",
+      "*.json",
+      "src-tauri/*.json",
+      "!ui/pkg",
+      "!ui/sw.js"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 }
+}

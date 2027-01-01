@@ -1,0 +1,161 @@
+# Windows, macOS, Android and iPhone. On demand and on version tags only: on a
+# private repository these minutes are paid, macOS ones about ten times the Linux rate.
+name: platforms
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (NSIS installer)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - run: rustup toolchain install
+      - run: bun install --frozen-lockfile
+      - run: bun run setup
+      - run: cargo test --locked --package app-core
+      - run: bun run icons
+      - run: bun x tauri build --bundles nsis --ci
+      - run: cargo install tauri-driver --version 2.2.0 --locked --root .tools
+      - name: Install silently, then act in the installed application
+        shell: pwsh
+        run: |
+          $conf = Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json
+          $setup = Get-Item target/release/bundle/nsis/*-setup.exe
+          Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+          $env:APP_BINARY = "$env:LOCALAPPDATA\$($conf.productName)\$($conf.mainBinaryName).exe"
+          $env:NATIVE_DRIVER = "$env:EdgeWebDriver\msedgedriver.exe"
+          $env:PATH = "$PWD\.tools\bin;$env:PATH"
+          bun run test:desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    name: macOS (app, dmg)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - run: rustup toolchain install
+      - run: bun install --frozen-lockfile
+      - run: bun run setup
+      - run: cargo test --locked --package app-core
+      - run: bun run icons
+      - name: Build, signed ad hoc
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+        run: bun x tauri build --bundles app,dmg --ci
+      - run: sh tests/macos-smoke.sh target/release/bundle/macos/*.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android (debug APK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: "29.0.14206865"
+      IMAGE: system-images;android-35;default;x86_64
+      # Without it the debug APK carries hundreds of megabytes of symbols.
+      CARGO_PROFILE_DEV_DEBUG: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - run: rustup toolchain install
+      - run: bun install --frozen-lockfile
+      - run: bun run setup
+      - name: Android packages and hardware acceleration
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" emulator "$IMAGE" >/dev/null || true
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Build the debug APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          bun x tauri android init --ci
+          bun run icons
+          bun x tauri android build --apk --debug --target aarch64 x86_64 --ci
+      - name: Act in the application on an emulator
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sh tests/android-smoke.sh src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iPhone (simulator build)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+          no-cache: true
+      - run: rustup toolchain install
+      - run: bun install --frozen-lockfile
+      - run: bun run setup
+      - run: rustup target add aarch64-apple-ios-sim
+      - name: Build for the simulator, unsigned
+        run: |
+          bun x tauri ios init --ci
+          bun run icons
+          bun x tauri ios build --debug --target aarch64-sim --ci
+      - name: Launch on a simulator
+        run: |
+          app=$(find src-tauri/gen/apple/build -name '*.app' -type d | head -1)
+          test -n "$app"
+          sh tests/ios-smoke.sh "$app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screenshot
+          path: ios-screen.png
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'"
+    />
+    <title>bonjour</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>bonjour</h1>
+      <form id="form">
+        <label for="name">Votre nom</label>
+        <input id="name" name="name" autocomplete="off" />
+        <button id="greet" type="submit" disabled>Saluer</button>
+      </form>
+      <p id="greeting" role="status"></p>
+    </main>
+  </body>
+</html>

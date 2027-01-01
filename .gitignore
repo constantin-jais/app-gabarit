@@ -1,0 +1,8 @@
+/.tools/
+/dist/
+/node_modules/
+/target/
+/ui/pkg/
+/src-tauri/gen/
+/src-tauri/icons/
+/ios-screen.png

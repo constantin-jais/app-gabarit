@@ -1,0 +1,23 @@
+{
+  "name": "bonjour",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "bun scripts/setup.ts",
+    "build:web": "bun scripts/build-web.ts",
+    "icons": "tauri icon ui/icon.svg",
+    "check": "bun run build:web && bun run icons && cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings && cargo test --locked --workspace && tsc --noEmit && biome ci --error-on-warnings .",
+    "test:web": "bun test ./tests/web.e2e.ts",
+    "build:linux": "bun run icons && tauri build --bundles deb,rpm",
+    "test:desktop": "bun test ./tests/desktop.e2e.ts",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/bun": "1.5.0",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}
