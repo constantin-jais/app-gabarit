@@ -33,17 +33,22 @@ jobs:
       - run: cargo test --locked --package app-core
       - run: bun run icons
       - run: bun x tauri build --bundles nsis --ci
-      - run: cargo install tauri-driver --version 2.2.0 --locked --root .tools
       - name: Install silently, then act in the installed application
         shell: pwsh
+        # msedgedriver is not used: it asks for the debugging port through an
+        # environment variable, which WebView2 ignored on this runner (the job
+        # runs elevated). The machine policy is honoured; the runner is discarded.
         run: |
           $conf = Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json
+          $runtime = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          "WebView2 runtime $($runtime.pv)"
           $setup = Get-Item target/release/bundle/nsis/*-setup.exe
           Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          New-ItemProperty $policy -Name "$($conf.mainBinaryName).exe" -Value '--remote-debugging-port=9222' | Out-Null
           $env:APP_BINARY = "$env:LOCALAPPDATA\$($conf.productName)\$($conf.mainBinaryName).exe"
-          $env:NATIVE_DRIVER = "$env:EdgeWebDriver\msedgedriver.exe"
-          $env:PATH = "$PWD\.tools\bin;$env:PATH"
-          bun run test:desktop
+          bun run test:windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

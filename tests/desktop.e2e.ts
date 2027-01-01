@@ -1,5 +1,5 @@
-// The packaged binary, driven through WebDriver (Linux and Windows only).
-// Needs tauri-driver, and WebKitWebDriver or msedgedriver.
+// The packaged binary, driven through WebDriver (Linux only; Windows:
+// windows.e2e.ts). Needs tauri-driver and WebKitWebDriver.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 
 const application = process.env.APP_BINARY;
@@ -38,8 +38,7 @@ async function until(check: () => Promise<boolean>): Promise<void> {
 
 beforeAll(async () => {
   if (!application) throw new Error("APP_BINARY must name the packaged binary");
-  const native = process.env.NATIVE_DRIVER;
-  driver = Bun.spawn(["tauri-driver", ...(native ? ["--native-driver", native] : [])], {
+  driver = Bun.spawn(["tauri-driver"], {
     stdout: "inherit",
     stderr: "inherit",
   });
