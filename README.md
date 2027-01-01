@@ -38,7 +38,7 @@ demande et sur une étiquette `v*` (les quatre autres).
 | --- | --- | --- | --- | --- | --- |
 | Web | oui : site statique installable | cœur ; action, installabilité et hors ligne dans Chromium | sans objet (HTTPS de l'hébergeur) | oui : copier `dist/` sur un hébergement HTTPS | non |
 | Linux | oui : deb, rpm (x86_64) | paquet deb installé, action par WebDriver ; rpm non essayé | non | oui : remettre le fichier. Ni dépôt de paquets ni signature GPG | non |
-| Windows | oui : installateur NSIS (x86_64) | cœur ; installation silencieuse, action par WebDriver | non | avec avertissement SmartScreen ; bloqué par Smart App Control. Manque : certificat de signature de code | non |
+| Windows | oui : installateur NSIS (x86_64) | cœur ; installation silencieuse, action par le port de débogage de WebView2 | non | avec avertissement SmartScreen ; bloqué par Smart App Control. Manque : certificat de signature de code | non |
 | macOS | oui : app, dmg (arm64) | cœur ; lancement seul (15 s) | ad hoc, sans identité | non : Gatekeeper bloque. Manque : compte Apple Developer, certificat « Developer ID Application », notarisation | non |
 | Android | oui : APK de débogage (arm64, x86_64) | action sur émulateur (API 35) | clé de débogage, jetable | pour essai seulement. Manque : clé de signature, puis hébergement de l'APK ou Play Store | non |
 | iPhone | oui : application pour simulateur (arm64) | lancement seul (15 s) sur simulateur | non | non. Manque : compte Apple Developer, certificat, profil de provisionnement, App Store ou TestFlight | non |
