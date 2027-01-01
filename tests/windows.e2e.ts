@@ -38,8 +38,10 @@ afterAll(async () => {
 });
 
 test("the button calls the core", async () => {
-  const page = browser?.contexts()[0]?.pages()[0];
-  if (!page) throw new Error("the application exposes no page");
+  const context = browser?.contexts()[0];
+  if (!context) throw new Error("the application exposes no browser context");
+  // The port answers before the webview has created its page.
+  const page = context.pages()[0] ?? (await context.waitForEvent("page"));
   await page.locator("#name").fill("  Ada ");
   await page.locator("#greet").click();
   const output = page.locator("#greeting");
