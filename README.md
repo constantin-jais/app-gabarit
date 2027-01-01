@@ -34,14 +34,22 @@ demande en plus `tauri-driver` et `WebKitWebDriver` : voir le job `linux` de
 `ci.yml` tourne à chaque changement (web, Linux). `platforms.yml` tourne sur
 demande et sur une étiquette `v*` (les quatre autres).
 
-| Cible | Construit en CI | Essais lancés | Signé | Distribuable à un tiers | Qualifié sur matériel réel |
-| --- | --- | --- | --- | --- | --- |
-| Web | oui : site statique installable | cœur ; action, installabilité et hors ligne dans Chromium | sans objet (HTTPS de l'hébergeur) | oui : copier `dist/` sur un hébergement HTTPS | non |
-| Linux | oui : deb, rpm (x86_64) | paquet deb installé, action par WebDriver ; rpm non essayé | non | oui : remettre le fichier. Ni dépôt de paquets ni signature GPG | non |
-| Windows | oui : installateur NSIS (x86_64) | cœur ; installation silencieuse, action par le port de débogage de WebView2 | non | avec avertissement SmartScreen ; bloqué par Smart App Control. Manque : certificat de signature de code | non |
-| macOS | oui : app, dmg (arm64) | cœur ; lancement seul (15 s) | ad hoc, sans identité | non : Gatekeeper bloque. Manque : compte Apple Developer, certificat « Developer ID Application », notarisation | non |
-| Android | oui : APK de débogage (arm64, x86_64) | action sur émulateur (API 35) | clé de débogage, jetable | pour essai seulement. Manque : clé de signature, puis hébergement de l'APK ou Play Store | non |
-| iPhone | oui : application pour simulateur (arm64) | lancement seul (15 s) sur simulateur | non | non. Manque : compte Apple Developer, certificat, profil de provisionnement, App Store ou TestFlight | non |
+| Cible | Construit en CI | Essais lancés | Signé | Distribuable à un tiers | Qualifié sur matériel réel | Gabarit essayé chez GitHub |
+| --- | --- | --- | --- | --- | --- | --- |
+| Web | oui : site statique installable | cœur ; action, installabilité et hors ligne dans Chromium | sans objet (HTTPS de l'hébergeur) | oui : copier `dist/` sur un hébergement HTTPS | non | `ci` 53113552838 |
+| Linux | oui : deb, rpm (x86_64) | paquet deb installé, action par WebDriver ; rpm non essayé | non | oui : remettre le fichier. Ni dépôt de paquets ni signature GPG | non | `ci` 53113552838 |
+| Windows | oui : installateur NSIS (x86_64) | cœur ; installation silencieuse, action par le port de débogage de WebView2 | non | avec avertissement SmartScreen ; bloqué par Smart App Control. Manque : certificat de signature de code | non | `platforms` 53113557788 |
+| macOS | oui : app, dmg (arm64) | cœur ; lancement seul (15 s) | ad hoc, sans identité | non : Gatekeeper bloque. Manque : compte Apple Developer, certificat « Developer ID Application », notarisation | non | `platforms` 53113557788 |
+| Android | oui : APK de débogage (arm64, x86_64) | action sur émulateur (API 35) | clé de débogage, jetable | pour essai seulement. Manque : clé de signature, puis hébergement de l'APK ou Play Store | non | `platforms` 53113557788 |
+| iPhone | oui : application pour simulateur (arm64) | lancement seul (15 s) sur simulateur | non | non. Manque : compte Apple Developer, certificat, profil de provisionnement, App Store ou TestFlight | non | `platforms` 53113557788 |
+
+La dernière colonne renvoie aux passages du 2027-01-01 sur le dépôt d'essai
+`constantin-jais/app-gabarit` (commit `e3d3f91`), pas à ceux de cette
+application. Aucune cible n'est qualifiée sur matériel réel.
+
+Sous Windows, le job ouvre le port de débogage de WebView2 par une stratégie
+machine, jetée avec l'exécuteur : ne pas la poser sur un poste. `tauri-driver`
+et `msedgedriver` ne sont pas utilisés.
 
 Une cible reste « non qualifiée » tant qu'elle n'a pas été essayée sur un
 appareil réel. Aucun émulateur ni exécuteur hébergé ne change cette case.
@@ -102,4 +110,4 @@ minute entamée de chaque job
 | `macos` | macOS | 0,062 | 45 |
 | `ios` | macOS | 0,062 | 45 |
 
-La durée réelle des jobs n'est pas connue avant leur premier passage.
+La durée réelle des jobs se lit dans leurs passages (`gh run view <numéro>`).
